@@ -2,8 +2,11 @@
 
 ## Status and purpose
 
-**Planning documentation only.** The target host has not been assessed by this work;
-Docker installation and container demonstrations are not claimed or authorized here.
+**Exercises 1–4 now have consolidated evidence.** See the
+[acceptance matrix and outcomes](kan19-evidence.md) for current read-only verification,
+prior Codex execution and operator reports. Guided learning and manual Ubuntu health reviews are recorded as operator-reported
+evidence; final scope acceptance remains pending. The matrix, not the unchecked
+original criteria list below, records completion status.
 The [root roadmap](../project-plan.md) describes the broader project. This plan
 scopes the first ticket; [fundamentals](fundamentals.md) explains the concepts.
 
@@ -16,11 +19,11 @@ must keep running unchanged. KAN-19 is not application migration or deployment a
 
 | Milestone | Intended evidence | Current status |
 |---|---|---|
-| Explain the model | Describe image vs container, shared kernel and lifecycle | Material prepared; understanding not assessed |
-| Assess proposed host | Sanitized architecture, OS, resources, ports and workload baseline | Not performed |
-| Review installation/access | Approved Docker Engine method, access model and recovery plan | Pending operator decision |
-| Demonstrate lifecycle | Reviewed image; run, inspect, logs, stop/start, exit status, targeted removal | Not performed; separate execution approval required |
-| Record observations | Expected vs actual results, resource use and remaining questions | Pending runtime evidence |
+| Explain the model | Describe image vs container, shared kernel and lifecycle | Guided conversational review completed per operator; not independent mastery |
+| Assess proposed host | Sanitized architecture, OS, resources, ports and workload baseline | Context/ARM64 and bounded resource/port observations verified; full capacity/network baseline incomplete |
+| Review installation/access | Installation/access reviewed without unnecessary changes | Working daemon/context verified; original installation/access decision record incomplete |
+| Demonstrate lifecycle | Reviewed image; run, inspect, logs, exit status, targeted removal | Exercise 3/4 execution recorded; retained state/logs verified; original removal operator-reported |
+| Record observations | Expected vs actual results, resource use and remaining questions | Exercise evidence, guided learning and December 24 manual health results recorded; final acceptance pending |
 
 Later tickets cover Python image builds, published ports, isolated Nginx networking,
 then Compose. CI/CD, Kubernetes and automated deployment are outside KAN-19.
@@ -40,19 +43,21 @@ Docker CLI -> Docker daemon -> one disposable container from a reviewed image
 Existing Ansible services: outside the container exercise; unchanged
 ```
 
-This is a planned relationship, not an installed environment. Begin without host-port
+This diagram describes the intended exercise boundary; it does not establish the
+selected daemon location. Continue without host-port
 publishing, mounts or a custom network. CLI access to a daemon does not mean the
 container runs on the operator's laptop; verify the active Docker context first.
 
 ## Prerequisites and resource assessment
 
-Choose the host before installation. A separate Ubuntu Server 24.04 ARM64 VM offers
+Record which host/context was assessed; do not reinstall a working setup merely
+because the original plan anticipated installation. A separate Ubuntu Server 24.04 ARM64 VM offers
 better separation if the machine has capacity. Sharing the existing VM requires
 explicit approval: Docker installation can change daemon/service and network state.
 Docker Engine supports ARM64; review the official [Ubuntu installation prerequisites](https://docs.docker.com/engine/install/ubuntu/).
 No installation commands are included in this planning ticket document.
 
-The operator should collect only after approved access:
+Use existing observations first; collect only genuinely missing evidence after approved access:
 
 | Area | What to establish | Why it affects the plan |
 |---|---|---|
@@ -109,9 +114,27 @@ Use `feature/KAN-19-docker-fundamentals`, `KAN-19: Description` commits and a
 `KAN-19: Description` PR title when separately authorized. This documentation task
 does not stage, commit, push, merge or create a PR.
 
-## Remaining decisions
+## Completion assessment and next evidence
 
-Host selection; resource headroom; whether Docker is present; installation/access
-method; exact native image and runnable command; resource limits; and evidence/
-cleanup procedure all remain pending. No Docker results are asserted here. This is
-a learning environment, not a production design or a guarantee of isolation.
+Use the [acceptance evidence matrix](kan19-evidence.md) as the current review record.
+It maps every original criterion above to verified, operator-reported, partial or
+not-completed status without repeating raw diagnostic dumps. No additional lifecycle
+runs are required just to regenerate evidence already captured.
+
+Exercises 2–4 have current stored-state/log verification; Exercise 3/4 execution and
+immediate CLI outcomes were captured by prior Codex sessions. The original removed
+test remains operator-reported. Engine version, ARM64 context and bounded resource/port observations
+have been checked. Conversational learning review is now documented with needed
+clarifications, not labeled independent mastery. Full resource/network baseline
+and original access-decision records remain limited. Removal/persistence understanding
+and December 24 Ubuntu health verification are complete with operator-reported
+evidence, including clarification where needed. Final PR/operator review remains
+pending; no independent learner execution or current Codex Ubuntu health success
+is claimed.
+
+Ready for final review, not ticket closure. PR #1's planning-only description should
+be updated only after approved Git publication. Keep four exercise containers and
+both images retained; cleanup needs separate explicit approval. Continue learning
+with [exercises](exercises.md), [session checklist](session-checklist.md) and separate
+[solutions](exercise-solutions.md). Later networking/volumes/builds/Compose are not
+additional KAN-19 completion requirements.

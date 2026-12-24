@@ -27,7 +27,9 @@ the exercise. The Docker daemon itself also consumes resources.
 A Docker CLI on a Mac can talk to a Linux daemon elsewhere. The selected context
 identifies that endpoint; where the CLI runs is not necessarily where workloads run.
 Choosing the host and checking context prevents accidentally experimenting elsewhere.
-No Docker Desktop or Engine installation is assumed here.
+Read-only review now verifies desktop-linux with a Linux ARM64 daemon and the
+retained lab images/containers. See [evidence](kan19-evidence.md) for scope and gaps;
+no Ubuntu daemon is inferred and no second runtime is needed to match an older plan.
 
 ## Lifecycle commands: examples for later approved execution
 
@@ -86,5 +88,71 @@ boundaries before later proxy testing. [Port publication reference](https://docs
 5. Clean up only the named exercise resource and verify the existing lab is unaffected.
 
 Success requires recorded observations, not just copied commands or an empty error
-screen. All runtime demonstrations and installation remain unperformed by this work.
+screen. The operator reports the first hello-world lifecycle completed; this
+documentation update did not perform runtime demonstrations or installation.
 Compose, custom images, Nginx integration, volumes and CI/CD are later milestones.
+
+## Interpreting the hello-world work already reported
+
+hello-world is a short-lived program: successful execution ends, so its container
+can legitimately be Exited rather than Up. The operator inspected logs and exit
+status before original removal; that instance's exact historical result remains
+operator-reported. The image is now verified retained. Exercise 2's separate retained
+instance is verified exited/0 with greeting logs. No rerun is required
+just to replace an observation already made.
+
+## Lifecycle, state and exit status
+
+Think **image → created instance → running main process → exited instance → removed**.
+`docker ps` shows running containers by default; `docker ps -a` also shows stopped
+ones. `docker start` reuses a stopped instance; `docker run` creates another. Detached
+mode releases the terminal but does not keep a completed main process alive.
+See [running containers](https://docs.docker.com/engine/containers/run/).
+
+A completed main process records an exit code: zero conventionally means success;
+nonzero needs interpretation using the command and logs. Docker run can also fail
+before an application starts (for example CLI/daemon/image/command errors). Inspect
+State.Status, State.ExitCode, State.Error and timestamps together. An exited state
+alone is not an incident, and a process exit code is not a full health assessment.
+
+## Logs versus inspection
+
+Logs answer "what did the process emit?" Inspect answers "what object/configuration/
+state does Docker record?" Both apply to retained stopped containers; removal loses
+that convenient container evidence. A running process may emit nothing; application
+file logs or logging-driver configuration can limit what docker logs shows. Protect
+inspection output: environment settings, mounts and network data can be sensitive.
+References: [logs](https://docs.docker.com/engine/logging/) and
+[container inspection](https://docs.docker.com/reference/cli/docker/container/inspect/).
+
+For later approved diagnostics, select a single known lab container rather than
+all resources. Read-only query templates (not executed here):
+
+```bash
+docker container inspect --format '{{.State.Status}} {{.State.ExitCode}} {{.State.Error}}' CONTAINER_NAME
+docker logs --tail 30 CONTAINER_NAME
+```
+
+## Safe cleanup and troubleshooting method
+
+1. State expected behavior before running anything: should the main process finish
+   or stay alive? Which daemon/context and exact resource name are intended?
+2. Compare current state and timestamps with that expectation. Distinguish client
+   errors, creation failures, process exits and request failures.
+3. Collect minimal relevant logs/inspection before considering a change. Avoid
+   copying raw output or private environment values into Git.
+4. Propose one hypothesis and the least-disruptive observation that could reject it.
+   Record expected versus actual results; do not restart everything as a first step.
+5. Change only an approved disposable resource, then verify the hypothesis and scope.
+6. Cleanup is a separate decision: verify name/ownership and stopped state, obtain
+   explicit removal approval, and remove only that resource. Preserve images,
+   volumes, networks and unrelated workloads unless separately authorized.
+
+**Protected resources:** all unrelated containers, images, volumes and networks
+are outside every exercise. Do not inspect their contents, stop, rename or remove
+them. No wildcard cleanup, prune, forced deletion or daemon/system changes.
+[Docker removal reference](https://docs.docker.com/reference/cli/docker/container/rm/)
+
+Continue with the [exercises](exercises.md); consult the separate solution notes
+only after making a prediction and recording an attempt. Completion requires your
+observations and explanation, not commands executed by an assistant.
