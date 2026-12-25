@@ -1,0 +1,5 @@
+# Allow only the application source and Docker build inputs.
+**
+!app.py
+!Dockerfile
+!.dockerignore
