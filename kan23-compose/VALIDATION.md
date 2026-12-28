@@ -1,0 +1,257 @@
+# KAN-23 — Preparation and runtime validation
+
+## Completed preparation evidence
+
+These are observed read-only checks, not runtime acceptance:
+
+- Branch: `feature/KAN-23-docker-compose`; initial Git status had only untracked
+  `.DS_Store`, left untouched.
+- Context: `desktop-linux`; `docker compose version`: `Docker Compose version v5.8.1`.
+- First attempt could not reach the Docker socket. The operator subsequently
+  opened Desktop and reported Engine availability; the resumed Compose project
+  query succeeded. No settings or daemon lifecycle commands were issued.
+- `docker --context desktop-linux compose ls --all --format json` showed one
+  unrelated project with status `exited(2)` (name and local config path omitted).
+  No `kan23-health-lab` project appeared.
+- Container/network label queries for `com.docker.compose.project=kan23-health-lab`
+  returned no entries. Network-name inventory had no `kan23-health-lab_default`;
+  `docker image ls kan23-health-api` returned no entries. Unrelated resources
+  were not inspected beyond inventory or modified.
+- Reviewed KAN-20 source: Python standard-library HTTPServer, `0.0.0.0:8000`,
+  `/health` HTTP 200 and healthy JSON, non-root user `10001:10001`. Its Dockerfile
+  supplies Python 3.12, not a guaranteed curl/wget installation.
+- `docker --context desktop-linux manifest inspect curlimages/curl:8.18.0`
+  succeeded and included `linux/arm64/v8`. This fetched registry metadata only,
+  not image layers. Client entrypoint behavior was untested at preparation; the runtime result below
+  subsequently confirmed successful invocation.
+
+## Configuration-only checks
+
+Commands used from the repository root (no Engine resource creation):
+
+```bash
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml config --quiet
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml config --services
+```
+
+Observed results: `config --quiet` exited 0 without output; `config --services`
+exited 0 and printed `api` and `client`. A normalized JSON configuration review
+confirmed project `kan23-health-lab`, its default network only, no published
+ports or volumes, the expected build context, Python healthcheck, and
+`service_healthy` dependency. Embedded Python syntax parsed successfully.
+Markdown fences, local links, shell syntax, whitespace, and targeted privacy
+checks passed. External documentation links and Markdown rendering were not
+validated. Normalized configuration includes controller-local absolute build
+paths, so its raw output is not copied into this document. Syntax/configuration success
+cannot demonstrate a successful build, image entrypoint, readiness gate, DNS,
+HTTP response, exit behavior, or cleanup.
+
+## Runtime acceptance checklist — completed
+
+The operator authorized the controlled session below. See the
+[README](README.md) for repeat-session instructions requiring new approval.
+
+- [x] Repeat context/project/network/image-tag collision checks and record a
+  sanitized unrelated resource baseline. Stop on unexpected existing resources.
+- [x] Approve the required build/pull and startup; record resolved image IDs and
+  platform. No existing KAN-20 tag should be overwritten.
+- [x] Confirm API running and healthy, including healthcheck result/exit code.
+- [x] Confirm client starts after readiness and exits 0, with no stored error.
+- [x] Capture client HTTP 200 headers and `{"status": "healthy"}` body; curl
+  does not validate JSON itself, so inspect the response explicitly.
+- [x] Confirm service-name resolution with the successful `http://api:8000/health`
+  request and the supplementary Python DNS probe. Do not publish private IPs.
+- [x] Inspect project network membership and confirm no published host ports,
+  mounts, external networks, or unexpected project resources.
+- [x] Record API and client logs, status, and exit codes before removal. An exited
+  one-shot client is expected; nonzero is a failed acceptance result.
+- [x] Approve project-scoped cleanup; inspect ownership, run only the documented
+  `down`, and verify the project's containers/default network are gone.
+- [x] Compare unrelated resource IDs/states against the baseline. Preserve images,
+  KAN-22 network, prior lab data/resources, and UTM services.
+
+## Remaining limitations
+
+The controlled runtime tests below passed; they do not demonstrate all behavior. Cross-network isolation, host-port
+access, recovery, resource consumption, security scanning, fresh-environment
+reproduction, and production readiness are not demonstrated. Mutable base/client
+tags limit build reproducibility. Both resolved images ran as Linux ARM64 in this session. Project-name availability
+must be checked again before a repeat run. No containers, networks, volumes, or images were created,
+changed, or removed during preparation; no staging, commit, push, or PR occurred.
+
+
+## Controlled runtime session — December 27, 2026 (UTC)
+
+These are directly observed Codex-executed results, not operator-reported checks.
+Startup began at `2026-12-27T21:31:10.644021+00:00`.
+No KAN-20 source or Dockerfile changes were made. Commands below were run from
+the repository root; Python subprocess wrappers imposed the stated deadlines.
+
+### Preflight and baseline
+
+Branch was `feature/KAN-23-docker-compose`, with only `.DS_Store` and
+`kan23-compose/` untracked. Engine connectivity succeeded: `docker-desktop`,
+version `29.10.2`, Linux `aarch64`; Compose version remained `v5.8.1`.
+Configuration-only validation again exited 0. Project inventory and label queries
+showed no existing `kan23-health-lab` resources; the dedicated API image tag was
+absent. The final Compose file was reviewed before startup.
+
+Read-only preflight commands included:
+
+```bash
+docker --context desktop-linux info --format 'Name={{.Name}} Version={{.ServerVersion}} OS={{.OSType}} Arch={{.Architecture}}'
+docker --context desktop-linux compose ls --all --format json
+docker --context desktop-linux ps -a --format '{{.ID}} {{.Names}} {{.State}} {{.Networks}}'
+docker --context desktop-linux network ls --format '{{.ID}} {{.Name}} {{.Driver}}'
+docker --context desktop-linux volume ls --format '{{.Name}} {{.Driver}}'
+docker --context desktop-linux image ls kan23-health-api --format '{{.Repository}}:{{.Tag}} {{.ID}}'
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml config --quiet
+```
+
+Baseline names, with unrelated workload identifiers redacted:
+
+| Resource | Existing names / state |
+| --- | --- |
+| Containers (7) | `kan21-test`, `kan19-detached`, `kan19-exit-failure`, `kan19-exit-success`, `kan19-inspect`, two unrelated workload containers; all exited |
+| Networks (5) | `bridge`, one unrelated workload network, `host`, `kan22-bridge`, `none` |
+| Volumes (3) | `kan21-data`, `kan21-volumes-data`, one unrelated workload volume |
+
+Exact baseline comparisons used container IDs/names/state/network names, network
+IDs/names/drivers, and volume names/drivers. They did not read protected workload
+contents, volume data, or application health. The default bridge ID at this
+session's baseline differed from the historical Phase 1 ID; it stayed unchanged
+through this session. Docker Desktop's earlier startup/cache investigation is
+recorded in KAN-22, not independently repeated here.
+
+### Build, pull, and bounded startup
+
+```bash
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml build api
+docker --context desktop-linux image ls --quiet curlimages/curl:8.18.0
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml pull client
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml up -d --no-build --pull never
+```
+
+Build exited 0 within a 600-second wrapper deadline; WORKDIR and COPY layers were
+cached. Base resolved to
+`python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76`.
+The client image was absent, so only its configured image was pulled, exiting 0
+within a 300-second deadline. No client build or other service pull was requested.
+Startup used a 90-second deadline, followed by at most 60 seconds of one-second
+polling for healthy API and exited-zero client. All completed without timeout.
+
+Resolved image IDs (both `linux/arm64`, retained after cleanup):
+
+```text
+kan23-health-api:local
+sha256:95936393ad9303353e2088df47da8143fecb8707534b45629d0bec3cff0e990f
+curlimages/curl:8.18.0
+sha256:d94d07ba9e7d6de898b6d96c1a072f6f8266c687af78a74f380087a0addf5d17
+```
+
+Selected startup output:
+
+```text
+Network kan23-health-lab_default Created
+Container kan23-health-lab-api-1 Started
+Container kan23-health-lab-api-1 Waiting
+Container kan23-health-lab-api-1 Healthy
+Container kan23-health-lab-client-1 Starting
+Container kan23-health-lab-client-1 Started
+api health=healthy client exit=0
+```
+
+### Readiness, HTTP, DNS, and configuration evidence
+
+```bash
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml ps --all
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml logs --no-color --tail 20 api client
+docker --context desktop-linux inspect kan23-health-lab-api-1 kan23-health-lab-client-1
+docker --context desktop-linux logs kan23-health-lab-client-1
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml exec -T api python -c 'import socket; print("api resolves:", bool(socket.getaddrinfo("api", 8000)))'
+docker --context desktop-linux network inspect kan23-health-lab_default --format 'ID={{.Id}} Driver={{.Driver}} Scope={{.Scope}} Labels={{json .Labels}} {{range .Containers}}Member={{.Name}} {{end}}'
+docker --context desktop-linux image inspect kan23-health-api:local curlimages/curl:8.18.0 --format 'Tags={{json .RepoTags}} ID={{.Id}} Digests={{json .RepoDigests}} Platform={{.Os}}/{{.Architecture}}'
+```
+
+Inspection JSON was parsed to check health/timing and absence of mounts, published
+ports, and additional networks. Selected observations:
+
+| Observation | Result |
+| --- | --- |
+| API start | `2026-12-27T21:31:10.89445376Z` |
+| First successful healthcheck end | `2026-12-27T21:31:16.059207971Z`; exit 0, empty output |
+| Client start | `2026-12-27T21:31:16.494324429Z` |
+| Client finish | `2026-12-27T21:31:16.555201596Z`; exited 0, empty stored error |
+| API during inspection | running, healthy, failing streak 0; four retained healthcheck entries all exit 0 |
+| Supplementary DNS probe | `api resolves: True` |
+| Both service configurations | `Mounts=[]`, `PortBindings={}`, only `kan23-health-lab_default` |
+| Default network | driver `bridge`, scope `local`, project label `kan23-health-lab` |
+| Active network endpoint at inspection | API only; client had already exited |
+
+A Python comparison confirmed successful healthcheck completion preceded client
+process startup. This plus Compose's Waiting/Healthy/Starting output supports the
+readiness gate on this run. No deliberately unhealthy-start scenario was tested.
+A running API's inspection ExitCode field is not a completed-process result;
+its actual stop exit code was collected during cleanup below.
+
+Direct stored client log, with CLI exit 0 and empty stderr:
+
+```text
+HTTP/1.0 200 OK
+Server: BaseHTTP/0.6 Python/3.12.16
+Date: Sun, 27 Dec 2026 21:31:16 GMT
+Content-Type: application/json
+Content-Length: 21
+
+{"status": "healthy"}
+```
+
+The response body was independently parsed with `json.loads` and compared with
+`{"status": "healthy"}`. The configured URL used `api`, without a fixed address,
+and succeeded with proxy bypass. Together with the DNS probe, this supports
+service-name resolution. No packet capture or separate client DNS-query trace
+was collected. API logs showed healthcheck and client requests returning 200;
+private client addresses are omitted here.
+
+**Logging observation:** the combined Compose log output showed headers but
+omitted the client's JSON line without a trailing newline. Direct container logs
+contained the complete body; this was used for acceptance rather than treating
+the combined display as proof of a missing response. No configuration change
+was required.
+
+### Scoped cleanup and preservation
+
+Before cleanup, project labels and the exact two-service membership were checked.
+The API was first stopped to collect its completed exit status. Commands were
+wrapped with deadlines of 30 seconds for stop and 45 seconds for down:
+
+```bash
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml stop --timeout 10 api
+docker --context desktop-linux inspect kan23-health-lab-api-1 kan23-health-lab-client-1 --format 'Name={{.Name}} Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{json .State.Error}}'
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml down --timeout 10
+```
+
+```text
+Name=/kan23-health-lab-api-1 Status=exited ExitCode=0 Error=""
+Name=/kan23-health-lab-client-1 Status=exited ExitCode=0 Error=""
+Container kan23-health-lab-client-1 Removed
+Container kan23-health-lab-api-1 Removed
+Network kan23-health-lab_default Removed
+```
+
+All commands exited 0. No volume/image-removal flags or broad cleanup were used.
+Post-cleanup label queries for project containers, networks, and volumes returned
+no entries. Comparison with the captured baseline reported:
+
+```text
+containers: baseline matches exactly (7)
+networks: baseline matches exactly (5)
+volumes: baseline matches exactly (3)
+PASS no project-labeled containers/networks/volumes remain
+```
+
+Both recorded image IDs were still locally inspectable. Inventory comparisons
+confirm retained resources at the measured metadata level; they do not prove
+unchanged volume contents or application-level health. No UTM access or unrelated
+resource mutation commands were issued. `.DS_Store` remained untouched. No
+staging, commit, push, or PR operation occurred.

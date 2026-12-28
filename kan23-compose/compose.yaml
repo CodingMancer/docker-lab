@@ -1,0 +1,49 @@
+name: kan23-health-lab
+
+services:
+  api:
+    build:
+      context: ../kan20-health
+      dockerfile: Dockerfile
+    image: kan23-health-api:local
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import http.client, json;
+          c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=2);
+          c.request('GET', '/health');
+          r = c.getresponse();
+          body = r.read();
+          assert r.status == 200 and json.loads(body) == {'status': 'healthy'};
+          c.close()
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  client:
+    image: curlimages/curl:8.18.0
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api:
+        condition: service_healthy
+    command:
+      - --fail-with-body
+      - --silent
+      - --show-error
+      - --noproxy
+      - "*"
+      - --connect-timeout
+      - "3"
+      - --max-time
+      - "10"
+      - --include
+      - http://api:8000/health
