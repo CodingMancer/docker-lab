@@ -1,0 +1,5 @@
+# Only image build inputs belong in the build context.
+**
+!app.py
+!Dockerfile
+!.dockerignore
