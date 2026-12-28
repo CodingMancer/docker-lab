@@ -1,0 +1,5 @@
+# Keep all metadata, environments, caches, docs and experiment outputs out.
+**
+!workload.py
+!Dockerfile
+!.dockerignore
