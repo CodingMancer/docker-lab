@@ -1,0 +1,19 @@
+name: kan24-counter-lab
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kan24-counter-api:local
+    restart: "on-failure:3"
+    stop_grace_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - counter-data:/data
+
+volumes:
+  counter-data:
+    labels:
+      lab: KAN-24
