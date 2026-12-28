@@ -255,3 +255,121 @@ confirm retained resources at the measured metadata level; they do not prove
 unchanged volume contents or application-level health. No UTM access or unrelated
 resource mutation commands were issued. `.DS_Store` remained untouched. No
 staging, commit, push, or PR operation occurred.
+
+
+## Authorized repeat validation — December 27, 2026 (UTC)
+
+This is an additional directly observed run after commit
+`bd9752099d4bedba1ee2b9de999cd3c818439e1d`; the preceding session remains
+historical evidence. The same committed Compose configuration and unchanged
+KAN-20 source were used. Git preflight showed the expected feature branch,
+no tracked edits, and only untracked `.DS_Store`.
+
+### Preflight and execution
+
+Engine connectivity succeeded on `desktop-linux` (Engine `29.10.2`, Linux
+`aarch64`). Compose configuration validation passed. Existing Compose inventory
+showed only the unrelated exited project; KAN-23 project-label queries and
+container/network/volume-name checks found no collision. The retained API image
+matched the preceding session's recorded ID before rebuilding:
+`sha256:95936393ad9303353e2088df47da8143fecb8707534b45629d0bec3cff0e990f`.
+This was an expected retained image, not an unexplained tag conflict.
+
+Read-only inventory used the same baseline commands documented above. The
+baseline contained seven exited containers (the five retained KAN-19/21 lab
+containers and two unrelated containers), five networks (`bridge`, `host`,
+`none`, `kan22-bridge`, and the unrelated project network), and three volumes
+(`kan21-data`, `kan21-volumes-data`, and an unrelated volume). Private paths and
+unrelated workload identifiers are omitted.
+
+Commands executed, with the same explicit project/configuration throughout:
+
+```bash
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml config --quiet
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml build api
+docker --context desktop-linux image ls --quiet curlimages/curl:8.18.0
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml up -d --no-build --pull never
+```
+
+Build and startup exited 0. The client image was already present; **no pull was
+performed**. Build, startup, and completion checks had respective deadlines of
+600 seconds, 90 seconds, and 60 seconds after startup (one-second polling).
+All completed within their bounds. The build reused cached WORKDIR/COPY layers
+and the same resolved Python base digest as the preceding run.
+
+The rebuilt API received a new image index ID:
+`sha256:216572e284445358987f261580b15c84ec2c29df4e39bb079c618d9c04e7d559`.
+Build output showed the same application image manifest/config digests but a
+new provenance attestation and index. An unchanged source/cache hit therefore
+is not a claim of identical full image-index bytes. The curl image ID remained
+`sha256:d94d07ba9e7d6de898b6d96c1a072f6f8266c687af78a74f380087a0addf5d17`.
+Both inspected images report `linux/arm64`.
+
+### Observed results
+
+| Check | Observed evidence |
+| --- | --- |
+| Startup invocation time | `2026-12-27T22:51:48.971396+00:00` |
+| API process start | `2026-12-27T22:51:49.142776292Z` |
+| First retained successful healthcheck end | `2026-12-27T22:51:54.306896627Z`; exit 0 |
+| Client process start | `2026-12-27T22:51:54.742467794Z` |
+| Client finish | `2026-12-27T22:51:54.827826919Z`; exit 0, empty stored error |
+| API during inspection | healthy, failing streak 0; five retained successful healthcheck entries |
+| DNS probe | `api resolves: True` |
+| Both services | no mounts, no published ports; only `kan23-health-lab_default` |
+| Active network member at inspection | API only, since the one-shot client had exited |
+
+The startup output again reported API Waiting, then Healthy, then client
+Starting/Started. Python inspection checks confirmed a successful healthcheck
+completed before client process startup. The direct client log was parsed to
+require HTTP 200 and the exact expected JSON object:
+
+```text
+HTTP/1.0 200 OK
+Server: BaseHTTP/0.6 Python/3.12.16
+Date: Sun, 27 Dec 2026 22:51:54 GMT
+Content-Type: application/json
+Content-Length: 21
+
+{"status": "healthy"}
+```
+
+Evidence was collected with `docker inspect` on the two project containers,
+`docker logs` on the client, the same API Python DNS probe and formatted network
+inspection documented in the first session, and project-scoped Compose logs.
+The client request used the configured `http://api:8000/health` URL with proxy
+bypass; no fixed address or host port was used. The combined Compose log view
+again omitted the body without a trailing newline; direct logs contained it.
+This was a display limitation, not a failed HTTP response. The separate DNS probe
+ran inside the API; no client-side DNS packet trace was captured.
+
+### Cleanup and preservation
+
+After checking project ownership and exactly two expected services:
+
+```bash
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml stop --timeout 10 api
+docker --context desktop-linux inspect kan23-health-lab-api-1 kan23-health-lab-client-1
+docker --context desktop-linux compose -p kan23-health-lab -f kan23-compose/compose.yaml down --timeout 10
+```
+
+Stop/down used outer deadlines of 30/45 seconds and exited 0. Inspection before
+removal showed **API exited 0 after controlled stop**, and **client exited 0 after
+its one-shot request**, with empty stored errors. Both containers and only the
+project default network were removed. No volume/image-removal flags were used.
+
+Post-cleanup comparison matched every captured baseline entry: seven container
+IDs/names/states/network names, five network IDs/names/drivers, and three volume
+names/drivers. No project-labeled containers, networks, or volumes remained.
+The rebuilt API and existing curl image were retained and inspected successfully.
+KAN-21 volumes and KAN-22 network were neither attached nor mutated by commands.
+
+Cleanup verification completed at `2026-12-27T22:52:36.794650+00:00`.
+
+This repeat strengthens evidence for this existing environment; it does not
+establish fresh-environment reproducibility, recovery, deliberately unhealthy
+startup handling, cross-network isolation, host-port access, vulnerability
+status, or production readiness. Preservation checks cover inventory metadata,
+not volume contents or unrelated application health. No UTM access, unrelated
+resource mutation, staging, commit, push, or PR action occurred during this run.
+Only this validation record was updated; README instructions remain applicable.
