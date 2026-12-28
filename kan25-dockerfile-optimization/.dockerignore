@@ -1,0 +1,7 @@
+# Allow only the shared application, dependency manifest, and build definitions.
+**
+!app.py
+!requirements.txt
+!Dockerfile.baseline
+!Dockerfile.optimized
+!.dockerignore
