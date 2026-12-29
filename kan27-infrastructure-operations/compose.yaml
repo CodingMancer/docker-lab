@@ -1,0 +1,33 @@
+name: kan27-ops-capstone
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kan27-ops-api:v1
+    restart: "on-failure:3"
+    cpus: 0.5
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 32
+    stop_grace_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - counter-data:/data
+    healthcheck:
+      test: ["CMD", "python", "app.py", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  counter-data:
+    labels:
+      lab: KAN-27
