@@ -1,0 +1,5 @@
+# Restrict the context to image build inputs; exclude docs and local artifacts.
+**
+!app.py
+!Dockerfile
+!.dockerignore
